@@ -370,7 +370,11 @@ router.delete('/:id', auth, async (req, res) => {
         );
         const [result] = await db.query('DELETE FROM posts WHERE id = ? AND user_id = ?', [id, req.user.id]);
         if (result.affectedRows === 0) return res.status(404).json({ error: 'Пост не знайдено' });
-        await removeFiles(photos.map((photo) => photo.filename));
+        try {
+            await removeFiles(photos.map((photo) => photo.filename));
+        } catch (cleanupError) {
+            console.error('Post photo cleanup error:', cleanupError);
+        }
         res.json({ message: 'Пост видалено' });
     } catch (error) {
         console.error('Post delete error:', error);

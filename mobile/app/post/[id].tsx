@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Button from '../../components/Button';
 import CompatibilityBadge from '../../components/CompatibilityBadge';
@@ -50,17 +50,28 @@ export default function PostDetails() {
     } catch (e) { Alert.alert('Помилка', errorMessage(e)); }
   };
 
-  const remove = () =>
+  const deletePost = async () => {
+    try {
+      await api.delete(`/posts/${post.id}`);
+      returnToPosts();
+    } catch (e) {
+      Alert.alert('Помилка', errorMessage(e));
+    }
+  };
+
+  const remove = () => {
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm('Видалити пост? Цю дію не можна скасувати')) {
+        void deletePost();
+      }
+      return;
+    }
+
     Alert.alert('Видалити пост?', 'Цю дію не можна скасувати', [
       { text: 'Скасувати', style: 'cancel' },
-      {
-        text: 'Видалити', style: 'destructive',
-        onPress: async () => {
-          try { await api.delete(`/posts/${post.id}`); returnToPosts(); }
-          catch (e) { Alert.alert('Помилка', errorMessage(e)); }
-        },
-      },
+      { text: 'Видалити', style: 'destructive', onPress: () => void deletePost() },
     ]);
+  };
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.page}>
